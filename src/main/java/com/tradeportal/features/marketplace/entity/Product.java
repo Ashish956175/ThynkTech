@@ -1,5 +1,6 @@
 package com.tradeportal.features.marketplace.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.tradeportal.features.auth.entity.User;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -31,6 +32,7 @@ public class Product {
 
     private String deliveryEstimate;
 
+    @JsonIgnore
     @ManyToOne
     @JoinColumn(name = "seller_id")
     private User seller;

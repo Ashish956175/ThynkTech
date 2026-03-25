@@ -1,7 +1,10 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:tradeportal_frontend/core/network/api_service.dart';
 import 'package:tradeportal_frontend/core/theme/app_theme.dart';
+import 'package:tradeportal_frontend/shared/providers/user_provider.dart';
 import 'package:tradeportal_frontend/shared/widgets/glass_components.dart';
 import 'package:tradeportal_frontend/shared/widgets/section_header.dart';
 import 'package:tradeportal_frontend/shared/widgets/trust_score_gauge.dart';
@@ -20,6 +23,28 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   int _quantity = 1;
   bool _showAiStrategy = false;
   bool _isNegotiating = false;
+
+  Widget _buildProductImage(String imageUrl) {
+    final isLocal = !imageUrl.startsWith('http');
+    if (isLocal) {
+      return Image.asset(
+        imageUrl,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => Container(
+          color: Colors.white.withOpacity(0.05),
+          child: const Icon(Icons.precision_manufacturing_outlined, size: 100, color: Colors.grey),
+        ),
+      );
+    }
+    return Image.network(
+      imageUrl,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) => Container(
+        color: Colors.white.withOpacity(0.05),
+        child: const Icon(Icons.precision_manufacturing_outlined, size: 100, color: Colors.grey),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -62,14 +87,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                           borderRadius: BorderRadius.circular(24),
                           child: AspectRatio(
                             aspectRatio: 16 / 9,
-                            child: Image.network(
-                              product.imageUrl,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) => Container(
-                                color: Colors.white.withOpacity(0.05),
-                                child: const Icon(Icons.precision_manufacturing_outlined, size: 100, color: Colors.grey),
-                              ),
-                            ),
+                            child: _buildProductImage(product.imageUrl),
                           ),
                         ),
                       ),
@@ -439,7 +457,7 @@ class _StrategyItem extends StatelessWidget {
   }
 }
 
-class _ContactManufacturerCard extends StatelessWidget {
+class _ContactManufacturerCard extends ConsumerStatefulWidget {
   final ProductModel product;
   final int quantity;
 
@@ -447,6 +465,51 @@ class _ContactManufacturerCard extends StatelessWidget {
     required this.product,
     required this.quantity,
   });
+
+  @override
+  ConsumerState<_ContactManufacturerCard> createState() =>
+      _ContactManufacturerCardState();
+}
+
+class _ContactManufacturerCardState
+    extends ConsumerState<_ContactManufacturerCard> {
+  bool _isNegotiating = false;
+
+  /// Creates (or retrieves) a negotiation session and navigates to live chat.
+  Future<void> _startNegotiation() async {
+    final user = ref.read(userProvider);
+    if (user == null) return;
+
+    setState(() => _isNegotiating = true);
+    try {
+      final api = ref.read(apiServiceProvider);
+      final res = await api.post('/negotiation/sessions', {
+        'buyerId': user.id,
+        'buyerEmail': user.email,
+        'sellerId': widget.product.sellerId ?? 1, // fallback if none
+        'sellerEmail': widget.product.sellerEmail ?? 'seller@tradeb2b.com',
+        'productId': widget.product.id,
+        'productName': widget.product.name,
+        'askingPrice': widget.product.price,
+      });
+      if (res.statusCode == 200 && mounted) {
+        final data = jsonDecode(res.body);
+        final sessionId = data['id'] as int;
+        context.push('/negotiation/$sessionId');
+      } else {
+        _showError('Failed to start negotiation. Try again.');
+      }
+    } catch (e) {
+      _showError('Error: $e');
+    } finally {
+      if (mounted) setState(() => _isNegotiating = false);
+    }
+  }
+
+  void _showError(String msg) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(msg), backgroundColor: Colors.red));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -468,8 +531,10 @@ class _ContactManufacturerCard extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Rajesh Kumar', style: TextStyle(fontWeight: FontWeight.bold)),
-                    Text('Bhosari Precision Works', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                    Text('Rajesh Kumar',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    Text('Bhosari Precision Works',
+                        style: TextStyle(color: Colors.grey, fontSize: 12)),
                   ],
                 ),
                 Spacer(),
@@ -480,20 +545,28 @@ class _ContactManufacturerCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      final targetPrice = (product.price * 0.9).toStringAsFixed(0);
-                      context.push('/negotiation?product=${Uri.encodeComponent(product.name)}&price=$targetPrice');
-                    },
-                    icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                    label: const Text('CHAT'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: const BorderSide(color: Colors.white24),
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                  ),
+                  child: _isNegotiating
+                      ? const Center(
+                          child: SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppTheme.neonBlue)))
+                      : OutlinedButton.icon(
+                          onPressed: _startNegotiation,
+                          icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                          label: const Text('NEGOTIATE'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppTheme.neonBlue,
+                            side: BorderSide(
+                                color: AppTheme.neonBlue.withOpacity(0.5)),
+                            padding:
+                                const EdgeInsets.symmetric(vertical: 16),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12)),
+                          ),
+                        ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -505,7 +578,8 @@ class _ContactManufacturerCard extends StatelessWidget {
                       foregroundColor: Colors.white,
                       side: const BorderSide(color: Colors.white24),
                       padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
                     ),
                   ),
                 ),

@@ -55,7 +55,11 @@ class _DashboardLayoutState extends ConsumerState<DashboardLayout> with SingleTi
     final routerState = GoRouterState.of(context);
 
     if (user == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      // Redirect to login after the frame renders — prevents blank screen after hot restart
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) context.go('/login');
+      });
+      return const Scaffold(backgroundColor: Colors.white, body: SizedBox.shrink());
     }
 
     final int selectedIndex = _getSelectedIndex(context);
@@ -133,7 +137,7 @@ class _DashboardLayoutState extends ConsumerState<DashboardLayout> with SingleTi
                               icon: Icons.chat_bubble_outline,
                               label: 'Negotiations',
                               isSelected: selectedIndex == 2,
-                              onTap: () => context.go('/negotiation'),
+                              onTap: () => context.go('/negotiation/sessions'),
                             ),
                             if (user.role == UserRole.buyer)
                               _SidebarItem(
@@ -275,7 +279,11 @@ class _DashboardLayoutState extends ConsumerState<DashboardLayout> with SingleTi
                           PopupMenuButton<String>(
                             onSelected: (value) {
                               if (value == 'profile') context.go('/profile');
-                              if (value == 'logout') context.go('/login');
+                              if (value == 'logout') {
+                                // Clear session first, THEN navigate — otherwise router guard bounces back
+                                ref.read(userProvider.notifier).state = null;
+                                context.go('/login');
+                              }
                             },
                             itemBuilder: (context) => [
                               const PopupMenuItem(

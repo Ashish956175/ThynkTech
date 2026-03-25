@@ -3,12 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart' as dio;
 import 'package:tradeportal_frontend/core/network/api_service.dart';
 import 'package:tradeportal_frontend/features/marketplace/providers/marketplace_provider.dart';
+import 'package:tradeportal_frontend/shared/providers/user_provider.dart';
 
 class InventoryRepository {
   final ApiService _api;
-  final dio.Dio _dio = dio.Dio();
+  final String? _token;
+  late final dio.Dio _dio;
 
-  InventoryRepository(this._api);
+  InventoryRepository(this._api, this._token) {
+    _dio = dio.Dio(dio.BaseOptions(
+      headers: {
+        if (_token != null) 'Authorization': 'Bearer $_token',
+      },
+    ));
+  }
 
   Future<String> uploadImage(List<int> bytes, String fileName) async {
     final formData = dio.FormData.fromMap({
@@ -59,7 +67,13 @@ class InventoryRepository {
   }
 }
 
-final inventoryRepoProvider = Provider((ref) => InventoryRepository(ref.watch(apiServiceProvider)));
+final inventoryRepoProvider = Provider((ref) {
+  final api = ref.watch(apiServiceProvider);
+  final token = ref.watch(userProvider)?.token;
+  // Update token on the shared api service instance too
+  api.updateToken(token);
+  return InventoryRepository(api, token);
+});
 
 final inventoryStatsProvider = FutureProvider<Map<String, dynamic>>((ref) async {
   return ref.watch(inventoryRepoProvider).fetchStats();

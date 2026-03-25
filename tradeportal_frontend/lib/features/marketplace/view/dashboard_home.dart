@@ -13,7 +13,12 @@ class DashboardHome extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(userProvider);
-    if (user == null) return const Center(child: CircularProgressIndicator());
+    if (user == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) context.go('/login');
+      });
+      return const Scaffold(backgroundColor: Colors.white, body: SizedBox.shrink());
+    }
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return SingleChildScrollView(

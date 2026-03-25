@@ -17,22 +17,19 @@ public class MarketplaceController {
 
     @GetMapping("/products")
     public List<Product> getProducts(@RequestParam(required = false) String search) {
-        log.info("Request to fetch marketplace products. Search: {}", search);
-        if (search != null && !search.isEmpty()) {
-            return marketplaceService.searchProducts(search);
+        log.info("Marketplace /products request. Search: {}", search);
+        if (search != null && !search.isBlank()) {
+            List<Product> results = marketplaceService.searchProducts(search);
+            log.info("Search '{}' returned {} products", search, results.size());
+            return results;
         }
         List<Product> products = marketplaceService.getAllProducts();
-        log.info("Found {} products", products.size());
+        log.info("Returning {} marketplace products", products.size());
         return products;
     }
 
     @GetMapping("/products/{id}")
     public Product getProduct(@PathVariable Integer id) {
         return marketplaceService.getProductById(id);
-    }
-
-    @GetMapping("/test")
-    public String test() {
-        return "Marketplace API is reachable";
     }
 }

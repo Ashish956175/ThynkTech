@@ -54,13 +54,8 @@ class _SplashScreenState extends State<SplashScreen> {
     return Scaffold(
       body: Container(
         width: double.infinity,
-        decoration: BoxDecoration(
-          image: DecorationImage(
-            image: const NetworkImage('https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&q=80'),
-            fit: BoxFit.cover,
-            colorFilter: ColorFilter.mode(AppTheme.deepNavy.withOpacity(0.85), BlendMode.darken),
-          ),
-          gradient: const LinearGradient(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
             colors: [AppTheme.primaryBlue, AppTheme.deepNavy],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,

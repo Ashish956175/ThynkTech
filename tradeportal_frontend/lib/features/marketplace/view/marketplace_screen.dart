@@ -229,6 +229,26 @@ class _ProductCardState extends ConsumerState<ProductCard> {
     }
   }
 
+  Widget _buildProductImage(String imageUrl) {
+    final isLocal = !imageUrl.startsWith('http');
+    if (isLocal) {
+      return Image.asset(
+        imageUrl,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => const Center(
+          child: Icon(Icons.precision_manufacturing_outlined, size: 50, color: Colors.grey),
+        ),
+      );
+    }
+    return Image.network(
+      imageUrl,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) => const Center(
+        child: Icon(Icons.precision_manufacturing_outlined, size: 50, color: Colors.grey),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return MouseRegion(
@@ -265,13 +285,7 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                           children: [
                             Hero(
                               tag: 'product-${widget.id}',
-                              child: Image.network(
-                                widget.imageUrl,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) => const Center(
-                                  child: Icon(Icons.precision_manufacturing_outlined, size: 50, color: Colors.grey),
-                                ),
-                              ),
+                              child: _buildProductImage(widget.imageUrl),
                             ),
                             if (isHovered)
                               Container(

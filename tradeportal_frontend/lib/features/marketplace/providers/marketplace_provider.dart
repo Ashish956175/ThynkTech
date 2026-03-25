@@ -13,6 +13,8 @@ class ProductModel {
   final String deliveryEstimate;
   final String imageUrl;
   final bool isVerified;
+  final int? sellerId;
+  final String? sellerEmail;
 
   ProductModel({
     required this.id,
@@ -24,20 +26,43 @@ class ProductModel {
     required this.deliveryEstimate,
     required this.imageUrl,
     required this.isVerified,
+    this.sellerId,
+    this.sellerEmail,
   });
 
   factory ProductModel.fromJson(Map<String, dynamic> json) {
+    final name = json['name'] as String? ?? '';
+    String fallbackImage = _resolveImage(name, json['imageUrl']);
     return ProductModel(
       id: json['id'],
-      name: json['name'],
+      name: name,
       description: json['description'] ?? '',
       price: (json['price'] as num).toDouble(),
       moq: json['moq'] ?? 1,
       location: json['location'] ?? 'Unknown',
       deliveryEstimate: json['deliveryEstimate'] ?? '7 Days',
-      imageUrl: json['imageUrl'] ?? 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&q=80',
+      imageUrl: fallbackImage,
       isVerified: json['verified'] ?? false,
+      sellerId: json['sellerId'],
+      sellerEmail: json['sellerEmail'],
     );
+  }
+
+  /// Returns a local asset path for known products, otherwise falls back to
+  /// the server-provided URL or a default asset.
+  static String _resolveImage(String name, dynamic serverUrl) {
+    final lower = name.toLowerCase();
+    if (lower.contains('air compressor')) {
+      return 'assets/images/AirCompressor.jpg';
+    }
+    if (lower.contains('cnc') || lower.contains('lathe')) {
+      return 'assets/images/cnclathe.png';
+    }
+    // Use server-provided URL if available, otherwise use CNC lathe as general fallback
+    if (serverUrl != null && (serverUrl as String).isNotEmpty) {
+      return serverUrl;
+    }
+    return 'assets/images/cnclathe.png';
   }
 }
 

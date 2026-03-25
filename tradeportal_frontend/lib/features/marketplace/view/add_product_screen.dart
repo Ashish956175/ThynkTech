@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:go_router/go_router.dart';
 import 'package:tradeportal_frontend/core/theme/app_theme.dart';
 import 'package:tradeportal_frontend/shared/widgets/glass_components.dart';
 import 'package:tradeportal_frontend/shared/widgets/section_header.dart';
@@ -73,9 +74,12 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Product listed successfully!')),
+          const SnackBar(
+            content: Text('✅ Product listed successfully!'),
+            backgroundColor: Colors.green,
+          ),
         );
-        Navigator.pop(context);
+        context.go('/marketplace');
       }
     } catch (e) {
       if (mounted) {

@@ -34,9 +34,37 @@ class ApiService {
     print('ApiService: POST $path finished with status ${response.statusCode}');
     return response;
   }
+
+  Future<http.Response> patch(String path, [dynamic data]) async {
+    print('ApiService: PATCH $baseUrl$path');
+    final response = await http.patch(
+      Uri.parse('$baseUrl$path'),
+      headers: _headers,
+      body: data != null ? jsonEncode(data) : null,
+    );
+    print('ApiService: PATCH $path finished with status ${response.statusCode}');
+    return response;
+  }
+
+  Future<http.Response> put(String path, dynamic data) async {
+    print('ApiService: PUT $baseUrl$path');
+    final response = await http.put(
+      Uri.parse('$baseUrl$path'),
+      headers: _headers,
+      body: jsonEncode(data),
+    );
+    print('ApiService: PUT $path finished with status ${response.statusCode}');
+    return response;
+  }
 }
 
-final apiServiceProvider = Provider((ref) => ApiService());
+final apiServiceProvider = Provider<ApiService>((ref) {
+  final api = ApiService();
+  // Auto-sync token whenever the session changes
+  final token = ref.watch(userProvider)?.token;
+  api.updateToken(token);
+  return api;
+});
 
 class AuthRepository {
   final ApiService _api;
